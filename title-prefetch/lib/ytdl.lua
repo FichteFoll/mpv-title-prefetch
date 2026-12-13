@@ -16,14 +16,18 @@ local DEFAULT_PATHS = {"yt-dlp", "yt-dlp_x86"}
 -- What `default` in `ytdl_extractor_args` expands to.
 -- Only the title is needed, so these skip the YouTube requests that only serve
 -- formats and other metadata.
--- Measured with yt-dlp 2026.08.19 for one watch URL, without cookies:
---   no extractor args                                  2.6-3.0 s
---   skip=hls,dash,translated_subs                      2.6 s
---   + player_skip=js, which skips the JS challenge     1.6-2.0 s
---   + player_skip=webpage,configs                      1.3-1.4 s
---   + player_skip=initial_data, the `next` request     0.6 s
+-- Measured with yt-dlp 2026.12.12 for one watch URL, without cookies:
+--   no extractor args                                  2.9-3.2 s
+--   skip=hls,dash,translated_subs                      2.6-2.9 s
+--   + player_skip=js, which skips the JS challenge     2.0-2.4 s
+--   + player_skip=configs                              1.7-1.8 s
+--   + player_skip=initial_data, the `next` request     1.6-2.0 s
 -- The title comes from the player response.
 -- `initial_data` only adds metadata such as the heatmap, chapters and the channel.
+-- The webpage is not skipped:
+-- without it, YouTube answers the player request with "Sign in to confirm you're not a bot".
+-- Then only the `next` request yields a title, the localized one instead of the original,
+-- and with `initial_data` skipped as well, only yt-dlp's generic title remains.
 -- Thumbnails cost nothing, because their URLs are built from templates.
 -- Pinning `player_client` saved another 0.2 s,
 -- but yt-dlp rotates the clients that work too often for a default.
@@ -33,7 +37,7 @@ local DEFAULT_PATHS = {"yt-dlp", "yt-dlp_x86"}
 -- yt-dlp keeps only the last `--extractor-args` per extractor key,
 -- so a `youtube:` entry in `ytdl-raw-options` replaces this one.
 local DEFAULT_EXTRACTOR_ARGS = {
-    "youtube:player_skip=webpage,configs,js,initial_data;skip=hls,dash,translated_subs",
+    "youtube:player_skip=configs,js,initial_data;skip=hls,dash,translated_subs",
 }
 
 -- Candidates whose run failed because they could not be started.
