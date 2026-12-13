@@ -19,6 +19,8 @@ local msg = require("mp.msg")
 ---@class RunOutcome
 ---@field retry boolean? retry every key instead of counting it, e.g. when the executable could not be started
 ---@field keys table<string, KeyOutcome>?
+---@field detail string? replaces the first stderr line in the reason of every key missing from `keys`
+---@field notes string[]? logged at `v` with the run's prefix, before the outcome lines
 
 ---@class KeyOutcome
 ---@field title string? nil when the key's run succeeded without a title
@@ -97,6 +99,9 @@ local function log_outcomes(prefix, keys, outcome, result)
     ---@type table<integer, string>
     local titles = {}
     local outcomes = outcome.keys or {}
+    for _, note in ipairs(outcome.notes or {}) do
+        msg.verbose(prefix .. note)
+    end
     for i, key in ipairs(keys) do
         local key_outcome = outcomes[key]
         if key_outcome and key_outcome.title then
@@ -105,7 +110,7 @@ local function log_outcomes(prefix, keys, outcome, result)
         elseif key_outcome and not key_outcome.detail then
             msg.verbose(prefix .. "no title for " .. key)
         else
-            local reason = failure_reason(result, key_outcome and key_outcome.detail)
+            local reason = failure_reason(result, key_outcome and key_outcome.detail or outcome.detail)
             msg.verbose(prefix .. "failed " .. key .. ": " .. reason)
         end
     end

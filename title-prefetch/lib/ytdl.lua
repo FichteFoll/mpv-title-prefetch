@@ -47,6 +47,9 @@ local missing = {}
 -- Whether the absence of every candidate has been warned about since one was last found.
 local warned_none = false
 
+-- Whether YouTube's bot check has been warned about in this session.
+local warned_bot_check = false
+
 ---@return boolean
 local function is_windows()
     return mp.get_property_native("platform") == "windows"
@@ -151,16 +154,32 @@ end
 ---With several URLs, `-J` prints one line per URL in input order, with `null` for a failure,
 ---and flushes each line, so a run killed by the timeout keeps its finished lines.
 ---yt-dlp exits with status 1 if any URL failed, so the status says nothing about a single URL.
+---yt-dlp's warnings name no URL, so the extractor's own ones, such as YouTube's bot check,
+---are kept for the whole run instead of being matched to a URL.
 ---@param keys string[]
 ---@param stdout string
 ---@param stderr string
----@return table<string, KeyOutcome> outcomes keys without a usable line are left out
-local function outcomes_of(keys, stdout, stderr)
+---@return RunOutcome outcome keys without a usable line are left out
+local function outcome_of(keys, stdout, stderr)
     ---@type string[]
     local errors = {}
+    ---@type string[]
+    local notes = {}
+    ---@type table<string, true>
+    local noted = {}
+    ---@type string?
+    local first_non_warning
     for _, line in ipairs(lines_of(stderr)) do
-        if line:find("^ERROR:") then
-            errors[#errors + 1] = line
+        if line:find("^WARNING: %[") then
+            if not noted[line] then
+                noted[line] = true
+                notes[#notes + 1] = "yt-dlp " .. line
+            end
+        elseif not line:find("^WARNING:") then
+            if line:find("^ERROR:") then
+                errors[#errors + 1] = line
+            end
+            first_non_warning = first_non_warning or line
         end
     end
     -- The n-th `null` line takes the n-th `ERROR:` line, which is best-effort and only affects logging.
@@ -185,7 +204,24 @@ local function outcomes_of(keys, stdout, stderr)
             end
         end
     end
-    return outcomes
+    -- With warnings enabled, the first stderr line is no longer the one that explains a failure.
+    return {keys = outcomes, detail = first_non_warning, notes = notes}
+end
+
+---Warn once per session when YouTube's bot check keeps titles from being resolved.
+---@param outcome RunOutcome
+local function warn_bot_check(outcome)
+    if warned_bot_check then
+        return
+    end
+    for _, note in ipairs(outcome.notes or {}) do
+        if note:find("not a bot", 1, true) then
+            msg.warn("YouTube asks to sign in to confirm that yt-dlp is not a bot, so its titles are not resolved; "
+                .. "yt-dlp's FAQ explains how to pass cookies, for example through ytdl-raw-options")
+            warned_bot_check = true
+            return
+        end
+    end
 end
 
 ---Batching saves the startup of about 0.5 s of CPU per process,
@@ -217,7 +253,9 @@ local function runner(exe, base_args, batch_size)
                 missing[exe] = true
                 return {retry = true}
             end
-            return {keys = outcomes_of(keys, stdout, result.stderr or "")}
+            local outcome = outcome_of(keys, stdout, result.stderr or "")
+            warn_bot_check(outcome)
+            return outcome
         end,
     }
 end
@@ -264,7 +302,8 @@ function ytdl.prepare(opts)
     -- and of one whose formats all need the JS challenge that `player_skip=js` skips.
     -- The extractor args come before the raw options,
     -- so that an `extractor-args` raw option for the same extractor wins.
-    local base_args = {exe, "--no-warnings", "--flat-playlist", "--no-playlist", "-J",
+    -- Warnings are kept, because they explain generic titles, such as YouTube's bot check.
+    local base_args = {exe, "--flat-playlist", "--no-playlist", "-J",
         "--ignore-no-formats-error"}
     append_extractor_args(base_args, opts.ytdl_extractor_args)
     local raw_options = mp.get_property_native("options/ytdl-raw-options", {})

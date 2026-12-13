@@ -202,6 +202,10 @@ Ctrl+T change-list script-opts append title-prefetch-range=-1
   For private, removed and non-existent videos,
   yt-dlp only reports a generic `<extractor> video #<id>` title,
   which counts as no title.
+  So does a video that YouTube hides behind its
+  "Sign in to confirm you're not a bot" check,
+  for which yt-dlp's FAQ explains how to pass cookies,
+  for example through `ytdl-raw-options`.
 - Remote entries are resolved in batches
   of up to `ytdl_batch_size` per yt-dlp process,
   in priority order.
@@ -239,6 +243,7 @@ By default, the script only prints warnings and errors:
 - a subprocess that hits the `timeout`,
   listing every entry of the aborted process
   and prefixed with the subprocess id, explained below,
+- YouTube's bot check, once per session,
 - an invalid `resolve-range` argument.
 
 `clear-cache` is the one exception:
@@ -251,6 +256,8 @@ are not shown by default.
 
 `--msg-level=title_prefetch=v` adds one line per resolved entry,
 with the title or the reason it failed,
+one line per distinct warning of a yt-dlp extractor and batch,
+which may explain why an entry got no title,
 one line per subprocess with its duration,
 and the cache directory in use.
 Every line the script logs about a subprocess

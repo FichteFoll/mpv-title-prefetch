@@ -6,7 +6,9 @@
 # right before that URL is answered.
 # Answers every URL in order with one stdout line,
 # which is `null` for a failed URL, whose `ERROR:` line goes to stderr.
-# Exits with status 1 if any URL failed.
+# A generic title comes with the warnings yt-dlp prints for it.
+# Exits with status 1 if any URL failed,
+# or right away at a `crash/*` URL, without answering it or the URLs after it.
 
 printf '%s\n' "$*" >> "${TP_TMP:?}/ytdl-invocations.log"
 
@@ -27,7 +29,20 @@ for url; do
             printf '{"title":"Remote %s","_type":"video"}\n' "$id"
             ;;
         https://example.invalid/private/*)
+            echo "WARNING: [example:private] $id: Private video" >&2
+            echo 'WARNING: Extractor failed to obtain "title". Creating a generic title instead' >&2
             printf '{"title":"example-private video #%s","extractor":"example:private","id":"%s","_type":"video"}\n' "$id" "$id"
+            ;;
+        https://example.invalid/bot/*)
+            echo "WARNING: [youtube] Sign in to confirm you're not a bot. Use --cookies for the authentication." >&2
+            echo 'WARNING: Extractor failed to obtain "title". Creating a generic title instead' >&2
+            echo 'WARNING: No video formats found!' >&2
+            printf '{"title":"youtube video #%s","extractor":"youtube","id":"%s","_type":"video"}\n' "$id" "$id"
+            ;;
+        https://example.invalid/crash/*)
+            echo "WARNING: [generic] $id: Falling back on generic information extractor" >&2
+            echo "ERROR: [generic] $id: crashed" >&2
+            exit 1
             ;;
         https://example.invalid/slow/*)
             sleep 0.5
