@@ -8,7 +8,7 @@ License: MIT
 Resolves the titles of playlist entries before they are played
 and writes them into the native `playlist/N/title` property,
 so that any OSC or playlist UI can show them.
-Requires an mpv build in which `playlist/N/title` is writable (mpv PR #18599).
+Requires mpv v0.42.0 or newer, in which `playlist/N/title` is writable.
 
 Options (script-opts/title-prefetch.conf or --script-opts=title-prefetch-<key>=<value>):
     range=5             entries before and after the current one;
@@ -132,8 +132,8 @@ local function write_titles(playlist, by_filename)
             local ok, err = mp.set_property("playlist/" .. (i - 1) .. "/title", title)
             -- "property not found" means the entry vanished since `playlist` was read.
             if not ok and err ~= "property not found" then
-                msg.error("this script requires an mpv build with writable playlist/N/title"
-                    .. " (mpv PR #18599); disabling it (" .. tostring(err) .. ")")
+                msg.error("this script requires mpv v0.42.0 or newer for a writable playlist/N/title;"
+                    .. " disabling it (" .. tostring(err) .. ")")
                 disabled = true
                 return
             end

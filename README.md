@@ -23,10 +23,9 @@ Resolution follows `playlist-pos`.
 
 ## Requirements
 
-mpv with [PR #18599](https://github.com/mpv-player/mpv/pull/18599),
-which makes the property `playlist/N/title` writable.
-That means a build from master once the PR is merged,
-or the next release after v0.41.0.
+mpv v0.42.0 or newer,
+which includes [PR #18599](https://github.com/mpv-player/mpv/pull/18599)
+to make the property `playlist/N/title` writable.
 
 On older builds,
 the script logs one error
@@ -280,12 +279,11 @@ and ignored cache files.
 
 ```
 mise install
-mise run build-mpv
 mise run test
 ```
 
-`mise run build-mpv` builds the mpv commit that contains PR #18599 into `.cache/mpv/`.
-The tests need it,
+The tests need mpv v0.42.0 or newer,
+taken from `$MPV` or else from `PATH`,
 plus `ffmpeg` for the fixtures.
 `mise run test` accepts test names as arguments to run a subset.
 

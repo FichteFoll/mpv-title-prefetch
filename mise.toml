@@ -6,10 +6,6 @@ shellcheck = "0.11.0"
 [settings]
 lockfile = true
 
-[tasks.build-mpv]
-description = "Build the pinned mpv with writable playlist/N/title into .cache/mpv"
-run = "{{config_root}}/tests/build-mpv.sh"
-
 [tasks.link]
 description = "Symlink the script directory into the local mpv config"
 run = '''

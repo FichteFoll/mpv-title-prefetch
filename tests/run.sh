@@ -6,13 +6,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TESTS="$ROOT/tests"
 
-if [ -z "${MPV:-}" ]; then
-    if [ -x "$ROOT/.cache/mpv/build/mpv" ]; then
-        MPV="$ROOT/.cache/mpv/build/mpv"
-    else
-        MPV=mpv
-    fi
-fi
+MPV=${MPV:-mpv}
 case $MPV in
     */*) MPV=$(cd "$(dirname "$MPV")" && pwd)/$(basename "$MPV") ;;
     *) MPV=$(command -v "$MPV") || { echo "mpv binary not found: $MPV" >&2; exit 2; } ;;
@@ -60,8 +54,8 @@ if ! bounded 20 "$MPV" --no-config --idle=yes --vo=null --ao=null --pause \
     "$FIXTURES/titled-1.mkv" "$FIXTURES/titled-2.mkv" > "$WORK/check-mpv.log" 2>&1
 then
     cat "$WORK/check-mpv.log" >&2
-    echo "$MPV does not support writing playlist/N/title (mpv PR #18599)." >&2
-    echo "Build a suitable mpv with \`mise run build-mpv\`, or point \$MPV at one." >&2
+    echo "$MPV does not support writing playlist/N/title (mpv v0.42.0 or newer)." >&2
+    echo "Install a suitable mpv, or point \$MPV at one." >&2
     exit 2
 fi
 
