@@ -29,7 +29,7 @@ jobs:
     steps:
       # git must be present before checkout.
       - name: Install test dependencies
-        run: pacman -Syu --noconfirm --needed git mpv ffmpeg zip unzip
+        run: pacman -Syu --noconfirm --needed git mpv ffmpeg zip unzip diffutils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
